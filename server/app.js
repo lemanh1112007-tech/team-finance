@@ -1,3 +1,4 @@
+import categoryRoutes from "./routes/categoryRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -25,6 +26,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/categories", categoryRoutes);
 
 app.use(errorMiddleware);
 
