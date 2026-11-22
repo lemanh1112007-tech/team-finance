@@ -1,15 +1,27 @@
 import Transaction from '../models/Transaction.js';
-import '../models/Category.js';
+import Category from '../models/Category.js';
 import ApiError from '../utils/ApiError.js';
 
-//tạo giao dịch
+//tạo giao dịch mới
 export const createTransaction = async (req, res, next) => {
   try {
     const { category, type, amount, description, date } = req.body;
 
-    // amount phải > 0
-    if (amount <= 0) {
+    //số tiền phải > 0
+    if (amount === undefined || amount === null || Number(amount) <= 0) {
       throw new ApiError(400, 'Amount must be greater than 0');
+    }
+
+    //kiểm tra danh mục tồn tại, thuộc user hiện tại và khớp type
+    const categoryDoc = await Category.findById(category);
+    if (!categoryDoc) {
+      throw new ApiError(404, 'Category not found');
+    }
+    if (categoryDoc.user.toString() !== req.user.id) {
+      throw new ApiError(403, 'User not authorized to use this category');
+    }
+    if (categoryDoc.type !== type) {
+      throw new ApiError(400, 'Category type must match transaction type');
     }
 
     const transaction = await Transaction.create({
@@ -31,7 +43,7 @@ export const createTransaction = async (req, res, next) => {
   }
 };
 
-//lấy danh sách giao dịch đã thêm lọc, tìm kiếm, sắp xếp, phân trang
+//lấy danh sách giao dịch có lọc, tìm kiếm, sắp xếp, phân trang
 export const getTransactions = async (req, res, next) => {
   try {
     const {
@@ -40,7 +52,8 @@ export const getTransactions = async (req, res, next) => {
       startDate,
       endDate,
       search,
-      sort = '-date',
+      sortBy = 'date',
+      order = 'desc',
       page = 1,
       limit = 10,
     } = req.query;
@@ -64,6 +77,11 @@ export const getTransactions = async (req, res, next) => {
       query.description = { $regex: search, $options: 'i' };
     }
 
+    const allowedSortFields = ['date', 'amount', 'createdAt'];
+    const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'date';
+    const sortDirection = order === 'asc' ? 1 : -1;
+    const sortOption = { [sortField]: sortDirection };
+
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, parseInt(limit, 10) || 10);
     const skip = (pageNum - 1) * limitNum;
@@ -71,7 +89,7 @@ export const getTransactions = async (req, res, next) => {
     const [transactions, total] = await Promise.all([
       Transaction.find(query)
         .populate('category', 'name icon type')
-        .sort(sort)
+        .sort(sortOption)
         .skip(skip)
         .limit(limitNum),
       Transaction.countDocuments(query),
@@ -82,9 +100,9 @@ export const getTransactions = async (req, res, next) => {
       message: 'Get transactions successfully',
       data: transactions,
       pagination: {
-        total,
         page: pageNum,
         limit: limitNum,
+        total,
         totalPages: Math.ceil(total / limitNum),
       },
     });
@@ -96,7 +114,10 @@ export const getTransactions = async (req, res, next) => {
 //lấy chi tiết 1 giao dịch
 export const getTransactionById = async (req, res, next) => {
   try {
-    const transaction = await Transaction.findById(req.params.id).populate('category', 'name icon type');
+    const transaction = await Transaction.findById(req.params.id).populate(
+      'category',
+      'name icon type'
+    );
 
     if (!transaction) {
       throw new ApiError(404, 'Transaction not found');
@@ -120,7 +141,7 @@ export const getTransactionById = async (req, res, next) => {
 export const updateTransaction = async (req, res, next) => {
   try {
     const { category, type, amount, description, date } = req.body;
-    
+
     let transaction = await Transaction.findById(req.params.id);
 
     if (!transaction) {
@@ -131,8 +152,24 @@ export const updateTransaction = async (req, res, next) => {
       throw new ApiError(403, 'User not authorized to update this transaction');
     }
 
-    if (amount && amount <= 0) {
+    if (amount !== undefined && Number(amount) <= 0) {
       throw new ApiError(400, 'Amount must be greater than 0');
+    }
+
+    if (category || type) {
+      const targetCategoryId = category || transaction.category;
+      const targetType = type || transaction.type;
+
+      const categoryDoc = await Category.findById(targetCategoryId);
+      if (!categoryDoc) {
+        throw new ApiError(404, 'Category not found');
+      }
+      if (categoryDoc.user.toString() !== req.user.id) {
+        throw new ApiError(403, 'User not authorized to use this category');
+      }
+      if (categoryDoc.type !== targetType) {
+        throw new ApiError(400, 'Category type must match transaction type');
+      }
     }
 
     transaction = await Transaction.findByIdAndUpdate(
