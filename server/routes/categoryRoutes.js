@@ -6,10 +6,10 @@ import {
   deleteCategory,
 } from "../controllers/categoryController.js";
 import { protect } from "../middlewares/authMiddleware.js";
+import { validateObjectId } from "../middlewares/validateMiddleware.js";
 
 const router = express.Router();
 
-// bảo vệ route danh mục bằng JWT token (protect)
 router.use(protect);
 
 router.route("/")
@@ -17,7 +17,7 @@ router.route("/")
   .post(createCategory);
 
 router.route("/:id")
-  .put(updateCategory)
-  .delete(deleteCategory);
+  .put(validateObjectId, updateCategory)
+  .delete(validateObjectId, deleteCategory);
 
 export default router;

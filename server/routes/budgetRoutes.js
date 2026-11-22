@@ -6,10 +6,10 @@ import {
   deleteBudget,
 } from "../controllers/budgetController.js";
 import { protect } from "../middlewares/authMiddleware.js";
+import { validateObjectId } from "../middlewares/validateMiddleware.js";
 
 const router = express.Router();
 
-// kiểm tra token trước khi đăng nhập có token mới được thao tác với phần ngân sách
 router.use(protect);
 
 router.route("/")
@@ -17,7 +17,7 @@ router.route("/")
   .post(createBudget);
 
 router.route("/:id")
-  .put(updateBudget)
-  .delete(deleteBudget);
+  .put(validateObjectId, updateBudget)
+  .delete(validateObjectId, deleteBudget);
 
 export default router;
