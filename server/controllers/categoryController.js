@@ -1,10 +1,17 @@
 import Category from "../models/Category.js";
+import Transaction from "../models/Transaction.js";
+import Budget from "../models/Budget.js";
 import ApiError from "../utils/ApiError.js";
 
 // 1.Các danh mục của user đang đăng nhập
 export const getCategories = async (req, res, next) => {
   try {
-    const categories = await Category.find({ user: req.user._id }).sort({ createdAt: -1 });
+    const filter = { user: req.user._id };
+    if (req.query.type && ["income", "expense"].includes(req.query.type)) {
+      filter.type = req.query.type;
+    }
+    const categories = await Category.find(filter).sort({ createdAt: -1 });
+    
     res.status(200).json({
       success: true,
       message: "Categories fetched successfully",
@@ -21,6 +28,10 @@ export const createCategory = async (req, res, next) => {
     const { name, type, icon } = req.body;
     if (!name || !type) {
       return next(new ApiError(400, "Please provide category name and type (income/expense)"));
+    }
+    
+    if (!["income", "expense"].includes(type)) {
+      return next(new ApiError(400, "Category type must be either income or expense"));
     }
 
     // Kiểm tra trùng lặp 
@@ -55,6 +66,9 @@ export const updateCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, type, icon } = req.body;
+    if (type && !["income", "expense"].includes(type)) {
+      return next(new ApiError(400, "Category type must be either income or expense"));
+    }
 
     const category = await Category.findOne({ _id: id, user: req.user._id });
     if (!category) {
@@ -82,10 +96,23 @@ export const deleteCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const category = await Category.findOneAndDelete({ _id: id, user: req.user._id });
+    const category = await Category.findOne({ _id: id, user: req.user._id });
     if (!category) {
       return next(new ApiError(404, "Category not found"));
     }
+
+    const [usedInTransaction, usedInBudget] = await Promise.all([
+      Transaction.exists({ user: req.user._id, category: id }),
+      Budget.exists({ user: req.user._id, category: id }),
+    ]);
+
+    if (usedInTransaction || usedInBudget) {
+      return next(
+        new ApiError(409, "Cannot delete category because it is being referenced by transactions or budgets")
+      );
+    }
+
+    await category.deleteOne();
 
     res.status(200).json({
       success: true,
