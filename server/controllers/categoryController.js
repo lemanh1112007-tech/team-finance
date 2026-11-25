@@ -66,7 +66,12 @@ export const updateCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, type, icon } = req.body;
-    if (type && !["income", "expense"].includes(type)) {
+
+    if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+      return next(new ApiError(400, "Category name cannot be empty"));
+    }
+
+    if (type !== undefined && !["income", "expense"].includes(type)) {
       return next(new ApiError(400, "Category type must be either income or expense"));
     }
 
@@ -75,9 +80,35 @@ export const updateCategory = async (req, res, next) => {
       return next(new ApiError(404, "Category not found"));
     }
 
-    if (name) category.name = name.trim();
-    if (type) category.type = type;
-    if (icon) category.icon = icon;
+    if (type && type !== category.type) {
+      const [usedInTransaction, usedInBudget] = await Promise.all([
+        Transaction.exists({ user: req.user._id, category: id }),
+        Budget.exists({ user: req.user._id, category: id }),
+      ]);
+
+      if (usedInTransaction || usedInBudget) {
+        return next(
+          new ApiError(409, "Cannot change category type while referenced by transactions or budgets")
+        );
+      }
+    }
+
+    const nextName = name !== undefined ? name.trim() : category.name;
+    const nextType = type !== undefined ? type : category.type;
+
+    const existingCategory = await Category.findOne({
+      user: req.user._id,
+      name: nextName,
+      type: nextType,
+      _id: { $ne: id },
+    });
+    if (existingCategory) {
+      return next(new ApiError(409, "Category with this name already exists"));
+    }
+
+    category.name = nextName;
+    category.type = nextType;
+    if (icon !== undefined) category.icon = icon;
 
     await category.save();
 
