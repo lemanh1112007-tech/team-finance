@@ -6,6 +6,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
+import ApiError from "./utils/ApiError.js";
 
 dotenv.config();
 
@@ -31,6 +32,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/budgets", budgetRoutes);
+
+app.use((req, res, next) => {
+  next(new ApiError(404, `Route ${req.originalUrl} not found`));
+});
 
 app.use(errorMiddleware);
 

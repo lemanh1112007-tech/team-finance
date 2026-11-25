@@ -23,7 +23,7 @@ export const getMe = async (req, res, next) => {
 export const updateMe = async (req, res, next) => {
   try {
     const { name } = req.body;
-    if (!name || !name.trim()) {
+    if (typeof name !== "string" || !name.trim()) {
       return next(new ApiError(400, "Name is required"));
     }
 
@@ -55,7 +55,7 @@ export const changePassword = async (req, res, next) => {
       return next(new ApiError(400, "New password must be at least 6 characters"));
     }
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select("+password");
     if (!user) {
       return next(new ApiError(404, "User not found"));
     }
