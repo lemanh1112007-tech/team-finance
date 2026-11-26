@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
+import transactionRoutes from "./routes/transactionRoutes.js";
+import statisticsRoutes from "./routes/statisticsRoutes.js";
 
 dotenv.config();
 
@@ -22,6 +24,9 @@ app.get("/api/health", (req, res) => {
     data: {},
   });
 });
+
+app.use("/api/transactions", transactionRoutes);
+app.use("/api/statistics", statisticsRoutes);
 
 app.use(errorMiddleware);
 
