@@ -28,7 +28,13 @@ const extractAuthPayload = (data: AuthResponse): { user: User; token: string } =
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem("user");
-    return saved ? (JSON.parse(saved) as User) : null;
+    if (!saved) return null;
+    try {
+      return JSON.parse(saved) as User;
+    } catch {
+      localStorage.removeItem("user");
+      return null;
+    }
   });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
   const [loading, setLoading] = useState<boolean>(true);

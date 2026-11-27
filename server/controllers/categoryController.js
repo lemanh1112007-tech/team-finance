@@ -34,6 +34,10 @@ export const createCategory = async (req, res, next) => {
       return next(new ApiError(400, "Category type must be either income or expense"));
     }
 
+    if (typeof name !== "string" || !name.trim()) {
+      return next(new ApiError(400, "Category name must be a non-empty string"));
+    }
+
     // Kiểm tra trùng lặp 
     const existingCategory = await Category.findOne({
       user: req.user._id,

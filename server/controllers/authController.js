@@ -20,6 +20,11 @@ export const register = async (req, res, next) => {
       return next(new ApiError(400, "Please provide name, email, and password"));
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (typeof email !== "string" || !emailRegex.test(email.trim())) {
+      return next(new ApiError(400, "Invalid email format"));
+    }
+
     if (password.length < 6) {
       return next(new ApiError(400, "Password must be at least 6 characters"));
     }
@@ -40,7 +45,7 @@ export const register = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "User registered successfully",
-      data: { user: { _id: user._id, name: user.name, email: user.email }, token: generateToken(user._id) },
+      data: { user: { _id: user._id, name: user.name, email: user.email, role: user.role }, token: generateToken(user._id) },
     });
   } catch (error) {
     next(error);
@@ -63,7 +68,7 @@ export const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Login successful",
-      data: { user: { _id: user._id, name: user.name, email: user.email }, token: generateToken(user._id) },
+      data: { user: { _id: user._id, name: user.name, email: user.email, role: user.role }, token: generateToken(user._id) },
     });
   } catch (error) {
     next(error);
