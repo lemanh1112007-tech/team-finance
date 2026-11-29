@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Transaction from '../models/Transaction.js';
 import Category from '../models/Category.js';
 import ApiError from '../utils/ApiError.js';
@@ -61,14 +62,29 @@ export const getTransactions = async (req, res, next) => {
     const query = { user: req.user.id };
 
     if (type) query.type = type;
-    if (category) query.category = category;
+    if (category) {
+      if (!mongoose.Types.ObjectId.isValid(category)) {
+        throw new ApiError(400, 'Invalid category ID format');
+      }
+      query.category = category;
+    }
 
     if (startDate || endDate) {
       query.date = {};
-      if (startDate) query.date.$gte = new Date(startDate);
+      if (startDate) {
+        const start = new Date(startDate);
+        if (Number.isNaN(start.getTime())) {
+          throw new ApiError(400, 'Invalid startDate format');
+        }
+        start.setUTCHours(0, 0, 0, 0);
+        query.date.$gte = start;
+      }
       if (endDate) {
         const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
+        if (Number.isNaN(end.getTime())) {
+          throw new ApiError(400, 'Invalid endDate format');
+        }
+        end.setUTCHours(23, 59, 59, 999);
         query.date.$lte = end;
       }
     }
@@ -206,7 +222,7 @@ export const deleteTransaction = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Transaction deleted successfully',
-      data: {},
+      data: null,
     });
   } catch (error) {
     next(error);

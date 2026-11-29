@@ -1,11 +1,13 @@
 import express from 'express';
 import {
-  createTransaction, 
-  getTransactions, 
-  getTransactionById, 
-  updateTransaction, 
-  deleteTransaction } from '../controllers/transactionController.js';
+  createTransaction,
+  getTransactions,
+  getTransactionById,
+  updateTransaction,
+  deleteTransaction,
+} from '../controllers/transactionController.js';
 import { protect } from '../middlewares/authMiddleware.js';
+import { validateObjectId } from '../middlewares/validateMiddleware.js';
 
 const router = express.Router();
 
@@ -16,8 +18,8 @@ router.route('/')
   .get(getTransactions);
 
 router.route('/:id')
-  .get(getTransactionById)
-  .put(updateTransaction)
-  .delete(deleteTransaction);
+  .get(validateObjectId, getTransactionById)
+  .put(validateObjectId, updateTransaction)
+  .delete(validateObjectId, deleteTransaction);
 
 export default router;
