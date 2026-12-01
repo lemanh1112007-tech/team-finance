@@ -5,7 +5,7 @@ import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 const Register = () => {
-  const { register, isAuthenticated } = useAuth();
+  const { register, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -17,7 +17,7 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  if (isAuthenticated) {
+  if (!authLoading && isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
 

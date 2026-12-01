@@ -103,7 +103,7 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6">
+    <div className="p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
