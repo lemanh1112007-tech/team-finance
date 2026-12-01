@@ -4,19 +4,25 @@ import Category from "../models/Category.js";
 import Transaction from "../models/Transaction.js";
 import ApiError from "../utils/ApiError.js";
 
-// 1. Lấy danh sách ngân sách của user
 export const getBudgets = async (req, res, next) => {
   try {
-    if (req.query.month !== undefined && Number.isNaN(Number(req.query.month))) {
-      return next(new ApiError(400, "Month must be a valid number"));
-    }
-    if (req.query.year !== undefined && Number.isNaN(Number(req.query.year))) {
-      return next(new ApiError(400, "Year must be a valid number"));
+    const filter = { user: req.user._id };
+
+    if (req.query.month !== undefined && req.query.month !== "") {
+      const monthNum = Number(req.query.month);
+      if (!Number.isInteger(monthNum) || monthNum < 1 || monthNum > 12) {
+        return next(new ApiError(400, "Month must be between 1 and 12"));
+      }
+      filter.month = monthNum;
     }
 
-    const filter = { user: req.user._id };
-    if (req.query.month) filter.month = Number(req.query.month);
-    if (req.query.year) filter.year = Number(req.query.year);
+    if (req.query.year !== undefined && req.query.year !== "") {
+      const yearNum = Number(req.query.year);
+      if (!Number.isInteger(yearNum) || yearNum < 1900 || yearNum > 2100) {
+        return next(new ApiError(400, "Year must be a valid integer"));
+      }
+      filter.year = yearNum;
+    }
 
     const budgets = await Budget.find(filter)
       .populate("category", "name type icon")
@@ -64,12 +70,22 @@ export const getBudgets = async (req, res, next) => {
   }
 };
 
-// 2. Tạo ngân sách mới 
 export const createBudget = async (req, res, next) => {
   try {
-   const { category, limit, month, year } = req.body;
+    const { category, limit, month, year } = req.body;
 
-    if (!category || limit === undefined || limit === null || month === undefined || year === undefined) {
+    if (
+      !category ||
+      limit === undefined ||
+      limit === null ||
+      limit === "" ||
+      month === undefined ||
+      month === null ||
+      month === "" ||
+      year === undefined ||
+      year === null ||
+      year === ""
+    ) {
       return next(new ApiError(400, "Please provide category, limit, month, and year"));
     }
 
@@ -77,16 +93,20 @@ export const createBudget = async (req, res, next) => {
       return next(new ApiError(400, "Invalid category ID format"));
     }
 
-    if (Number.isNaN(Number(limit)) || Number.isNaN(Number(month)) || Number.isNaN(Number(year))) {
-      return next(new ApiError(400, "Limit, month, and year must be valid numbers"));
-    }
+    const limitNum = Number(limit);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
 
-    if (Number(limit) <= 0) {
+    if (!Number.isFinite(limitNum) || limitNum <= 0) {
       return next(new ApiError(400, "Budget limit must be greater than 0"));
     }
 
-    if (Number(month) < 1 || Number(month) > 12) {
+    if (!Number.isInteger(monthNum) || monthNum < 1 || monthNum > 12) {
       return next(new ApiError(400, "Month must be between 1 and 12"));
+    }
+
+    if (!Number.isInteger(yearNum) || yearNum < 1900 || yearNum > 2100) {
+      return next(new ApiError(400, "Year must be a valid integer"));
     }
 
     const existingCategory = await Category.findOne({ _id: category, user: req.user._id });
@@ -100,18 +120,19 @@ export const createBudget = async (req, res, next) => {
     const existingBudget = await Budget.findOne({
       user: req.user._id,
       category,
-      month: Number(month),
-      year: Number(year),
+      month: monthNum,
+      year: yearNum,
     });
     if (existingBudget) {
       return next(new ApiError(409, "Budget for this category in this month already exists"));
     }
+
     const budget = await Budget.create({
       user: req.user._id,
       category,
-      limit: Number(limit),
-      month: Number(month),
-      year: Number(year),
+      limit: limitNum,
+      month: monthNum,
+      year: yearNum,
     });
 
     res.status(201).json({
@@ -124,22 +145,42 @@ export const createBudget = async (req, res, next) => {
   }
 };
 
-// 3. Cập nhật hạn mức ngân sách
 export const updateBudget = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { limit, month, year } = req.body;
 
-    if (limit !== undefined && (Number.isNaN(Number(limit)) || Number(limit) <= 0)) {
-      return next(new ApiError(400, "Budget limit must be greater than 0"));
+    if (limit !== undefined) {
+      const limitNum = Number(limit);
+      if (limit === null || limit === "" || !Number.isFinite(limitNum) || limitNum <= 0) {
+        return next(new ApiError(400, "Budget limit must be greater than 0"));
+      }
     }
 
-    if (month !== undefined && (Number.isNaN(Number(month)) || Number(month) < 1 || Number(month) > 12)) {
-      return next(new ApiError(400, "Month must be between 1 and 12"));
+    if (month !== undefined) {
+      const monthNum = Number(month);
+      if (
+        month === null ||
+        month === "" ||
+        !Number.isInteger(monthNum) ||
+        monthNum < 1 ||
+        monthNum > 12
+      ) {
+        return next(new ApiError(400, "Month must be between 1 and 12"));
+      }
     }
 
-    if (year !== undefined && Number.isNaN(Number(year))) {
-      return next(new ApiError(400, "Year must be a valid number"));
+    if (year !== undefined) {
+      const yearNum = Number(year);
+      if (
+        year === null ||
+        year === "" ||
+        !Number.isInteger(yearNum) ||
+        yearNum < 1900 ||
+        yearNum > 2100
+      ) {
+        return next(new ApiError(400, "Year must be a valid integer"));
+      }
     }
 
     const budget = await Budget.findOne({ _id: id, user: req.user._id });
@@ -176,7 +217,6 @@ export const updateBudget = async (req, res, next) => {
   }
 };
 
-// 4. Xóa ngân sách
 export const deleteBudget = async (req, res, next) => {
   try {
     const { id } = req.params;

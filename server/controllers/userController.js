@@ -51,6 +51,9 @@ export const changePassword = async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return next(new ApiError(400, "Please provide currentPassword and newPassword"));
     }
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string") {
+      return next(new ApiError(400, "Invalid password format"));
+    }
     if (newPassword.length < 6) {
       return next(new ApiError(400, "New password must be at least 6 characters"));
     }

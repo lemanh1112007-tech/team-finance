@@ -1,7 +1,7 @@
 export const errorMiddleware = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Internal Server Error";
-  const errors = err.errors || [];
+  let errors = Array.isArray(err.errors) ? err.errors : [];
 
   if (err.name === "CastError") {
     statusCode = 400;
@@ -10,11 +10,10 @@ export const errorMiddleware = (err, req, res, next) => {
     statusCode = 409;
     const field = Object.keys(err.keyValue || {})[0] || "Field";
     message = `${field} already exists`;
-  } else if (err.name === "ValidationError") {
+  } else if (err.name === "ValidationError" && err.errors) {
     statusCode = 400;
-    message = Object.values(err.errors)
-      .map((e) => e.message)
-      .join(", ");
+    message = "Validation Error";
+    errors = Object.values(err.errors).map((item) => item.message);
   }
 
   res.status(statusCode).json({
