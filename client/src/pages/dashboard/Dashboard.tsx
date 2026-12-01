@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { AlertCircle, Calendar, Plus, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import BudgetProgressList from '../../components/dashboard/BudgetProgressList';
@@ -49,11 +50,14 @@ export default function Dashboard() {
       setCategoryStats(categoryRes.data || []);
       setBudgetProgress(budgetRes.data || []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu tổng quan. Vui lòng thử lại.';
-      setError(message);
+      if (isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            'Không thể tải dữ liệu tổng quan. Vui lòng thử lại.'
+        );
+      } else {
+        setError('Không thể tải dữ liệu tổng quan. Vui lòng thử lại.');
+      }
     } finally {
       setLoading(false);
     }

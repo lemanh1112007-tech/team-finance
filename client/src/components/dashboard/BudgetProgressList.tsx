@@ -47,7 +47,7 @@ export default function BudgetProgressList({
       ) : (
         <div className="space-y-4">
           {budgets.map((budget) => {
-            const isOver = budget.isOverBudget || budget.percentage >= 100;
+            const isOver = budget.isOverBudget || budget.percentage > 100;
             const isNearLimit = !isOver && budget.percentage >= 80;
             const barWidth = Math.min(Math.max(budget.percentage, 0), 100);
 

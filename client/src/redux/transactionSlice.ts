@@ -1,4 +1,5 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { isAxiosError } from 'axios';
 import { transactionService } from '../services/transactionService';
 import type {
   PaginationMeta,
@@ -6,6 +7,16 @@ import type {
   TransactionFilters,
   TransactionPayload,
 } from '../types';
+
+const getErrorMessage = (err: unknown, fallback: string): string => {
+  if (isAxiosError(err)) {
+    return err.response?.data?.message || fallback;
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return fallback;
+};
 
 interface TransactionState {
   items: Transaction[];
@@ -50,8 +61,7 @@ export const fetchTransactions = createAsyncThunk(
         },
       };
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      return rejectWithValue(error.message || 'Không thể tải danh sách giao dịch');
+      return rejectWithValue(getErrorMessage(err, 'Không thể tải danh sách giao dịch'));
     }
   }
 );
@@ -63,8 +73,7 @@ export const createTransaction = createAsyncThunk(
       const response = await transactionService.createTransaction(payload);
       return response.data;
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      return rejectWithValue(error.message || 'Không thể tạo giao dịch mới');
+      return rejectWithValue(getErrorMessage(err, 'Không thể tạo giao dịch mới'));
     }
   }
 );
@@ -79,8 +88,7 @@ export const updateTransaction = createAsyncThunk(
       const response = await transactionService.updateTransaction(id, payload);
       return response.data;
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      return rejectWithValue(error.message || 'Không thể cập nhật giao dịch');
+      return rejectWithValue(getErrorMessage(err, 'Không thể cập nhật giao dịch'));
     }
   }
 );
@@ -92,8 +100,7 @@ export const deleteTransaction = createAsyncThunk(
       await transactionService.deleteTransaction(id);
       return id;
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      return rejectWithValue(error.message || 'Không thể xóa giao dịch');
+      return rejectWithValue(getErrorMessage(err, 'Không thể xóa giao dịch'));
     }
   }
 );
@@ -111,6 +118,7 @@ const transactionSlice = createSlice({
     clearTransactionError: (state) => {
       state.error = null;
     },
+    clearTransactions: () => initialState,
   },
   extraReducers: (builder) => {
     builder
@@ -168,6 +176,7 @@ export const {
   setTransactionFilters,
   resetTransactionFilters,
   clearTransactionError,
+  clearTransactions,
 } = transactionSlice.actions;
 
 export default transactionSlice.reducer;

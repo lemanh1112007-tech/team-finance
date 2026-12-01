@@ -1,6 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useAppDispatch } from '../../hooks/useRedux';
+import { clearTransactions } from '../../redux/transactionSlice';
 
 interface HeaderProps {
   onOpenMenu: () => void;
@@ -9,11 +11,15 @@ interface HeaderProps {
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Tổng quan tài chính',
   '/transactions': 'Quản lý giao dịch',
+  '/categories': 'Quản lý danh mục',
+  '/budgets': 'Quản lý ngân sách',
   '/reports': 'Báo cáo & Thống kê',
+  '/profile': 'Hồ sơ cá nhân',
 };
 
 export default function Header({ onOpenMenu }: HeaderProps) {
   const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -21,8 +27,9 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const avatarInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
 
   const handleLogout = () => {
+    dispatch(clearTransactions());
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (

@@ -3,10 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { Eye, EyeOff, KeyRound, LogOut, User as UserIcon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useAppDispatch } from "../../hooks/useRedux";
+import { clearTransactions } from "../../redux/transactionSlice";
 import { authService } from "../../services/authService";
 
 const Profile = () => {
   const { user, updateUser, logout } = useAuth();
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || "");
@@ -29,6 +32,7 @@ const Profile = () => {
   }, [user?.name]);
 
   const handleLogout = () => {
+    dispatch(clearTransactions());
     logout();
     navigate("/login", { replace: true });
   };

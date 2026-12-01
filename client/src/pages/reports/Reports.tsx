@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { AlertCircle } from 'lucide-react';
 import CategoryBreakdownReport from '../../components/reports/CategoryBreakdownReport';
 import MonthlyComparisonSection from '../../components/reports/MonthlyComparisonSection';
@@ -43,11 +44,14 @@ export default function Reports() {
       setSummary(summaryRes.data);
       setMonthlyStats(monthlyRes.data || []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.';
-      setError(message);
+      if (isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.'
+        );
+      } else {
+        setError('Không thể tải dữ liệu báo cáo. Vui lòng thử lại.');
+      }
     } finally {
       setLoadingOverview(false);
     }
@@ -64,11 +68,14 @@ export default function Reports() {
       });
       setCategoryStats(categoryRes.data || []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu phân bổ danh mục.';
-      setError(message);
+      if (isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            'Không thể tải dữ liệu phân bổ danh mục.'
+        );
+      } else {
+        setError('Không thể tải dữ liệu phân bổ danh mục.');
+      }
     } finally {
       setLoadingCategory(false);
     }
