@@ -4,8 +4,8 @@ import Budget from '../models/Budget.js';
 import '../models/Category.js';
 
 const getMonthDateRange = (month, year) => {
-  const startDate = new Date(year, month - 1, 1, 0, 0, 0, 0);
-  const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+  const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
   return { startDate, endDate };
 };
 
@@ -14,7 +14,7 @@ const calcChangePercent = (current, previous) => {
   return Math.round(((current - previous) / previous) * 100 * 100) / 100;
 };
 
-//tổng quan tài chính (Dashboard & Reports Summary)
+// tổng quan tài chính (Dashboard & Reports Summary)
 export const getSummaryStats = async (userId, month, year) => {
   const userObjectId = new mongoose.Types.ObjectId(userId);
   const { startDate, endDate } = getMonthDateRange(month, year);
@@ -24,12 +24,12 @@ export const getSummaryStats = async (userId, month, year) => {
   const { startDate: prevStart, endDate: prevEnd } = getMonthDateRange(prevMonth, prevYear);
 
   const [allTimeAgg, currentMonthAgg, prevMonthAgg, recentTransactions] = await Promise.all([
-    //tổng thu/chi toàn thời gian để tính Tổng số dư hiện tại
+    // tổng thu/chi toàn thời gian để tính Tổng số dư hiện tại
     Transaction.aggregate([
       { $match: { user: userObjectId } },
       { $group: { _id: '$type', total: { $sum: '$amount' } } },
     ]),
-    //tổng thu/chi trong tháng được chọn
+    // tổng thu/chi trong tháng được chọn
     Transaction.aggregate([
       {
         $match: {
@@ -39,7 +39,7 @@ export const getSummaryStats = async (userId, month, year) => {
       },
       { $group: { _id: '$type', total: { $sum: '$amount' } } },
     ]),
-    //tổng thu/chi tháng trước
+    // tổng thu/chi tháng trước
     Transaction.aggregate([
       {
         $match: {
@@ -49,10 +49,10 @@ export const getSummaryStats = async (userId, month, year) => {
       },
       { $group: { _id: '$type', total: { $sum: '$amount' } } },
     ]),
-    //5 giao dịch gần nhất
+    // 5 giao dịch gần nhất
     Transaction.find({ user: userId })
       .populate('category', 'name icon type')
-      .sort({ date: -1, createdAt: -1 })
+      .sort({ date: -1, createdAt: -1, _id: -1 })
       .limit(5),
   ]);
 
@@ -89,11 +89,11 @@ export const getSummaryStats = async (userId, month, year) => {
   };
 };
 
-//thống kê thu/chi 12 tháng trong năm (biểu đồ cột)
+// thống kê thu/chi 12 tháng trong năm (biểu đồ cột)
 export const getMonthlyStats = async (userId, year) => {
   const userObjectId = new mongoose.Types.ObjectId(userId);
-  const startOfYear = new Date(year, 0, 1, 0, 0, 0, 0);
-  const endOfYear = new Date(year, 11, 31, 23, 59, 59, 999);
+  const startOfYear = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+  const endOfYear = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
 
   const monthlyAgg = await Transaction.aggregate([
     {
@@ -137,7 +137,7 @@ export const getMonthlyStats = async (userId, year) => {
   return monthsData;
 };
 
-//phân bổ thu/chi theo danh mục trong tháng (biểu đồ tròn)
+// phân bổ thu/chi theo danh mục trong tháng (biểu đồ tròn)
 export const getCategoryStats = async (userId, month, year, type = 'expense') => {
   const userObjectId = new mongoose.Types.ObjectId(userId);
   const { startDate, endDate } = getMonthDateRange(month, year);
@@ -174,7 +174,7 @@ export const getCategoryStats = async (userId, month, year, type = 'expense') =>
     {
       $project: {
         _id: 0,
-        categoryId: '$_id',
+        category: '$_id',
         name: { $ifNull: ['$categoryInfo.name', 'Chưa phân loại'] },
         icon: { $ifNull: ['$categoryInfo.icon', 'Tag'] },
         total: 1,
@@ -188,12 +188,11 @@ export const getCategoryStats = async (userId, month, year, type = 'expense') =>
 
   return categoryAgg.map((item) => ({
     ...item,
-    percentage:
-      grandTotal > 0 ? Math.round((item.total / grandTotal) * 100 * 100) / 100 : 0,
+    percentage: grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0,
   }));
 };
 
-//tiến độ sử dụng ngân sách theo tháng
+// tiến độ sử dụng ngân sách theo tháng
 export const getBudgetProgressStats = async (userId, month, year) => {
   const userObjectId = new mongoose.Types.ObjectId(userId);
   const { startDate, endDate } = getMonthDateRange(month, year);
@@ -229,7 +228,7 @@ export const getBudgetProgressStats = async (userId, month, year) => {
     const spent = spentMap.get(catId) || 0;
     const remaining = budget.limit - spent;
     const percentage =
-      budget.limit > 0 ? Math.round((spent / budget.limit) * 100 * 100) / 100 : 0;
+      budget.limit > 0 ? Math.round((spent / budget.limit) * 100) : 0;
 
     return {
       _id: budget._id,
@@ -240,7 +239,7 @@ export const getBudgetProgressStats = async (userId, month, year) => {
       spent,
       remaining,
       percentage,
-      isExceeded: spent > budget.limit,
+      isOverBudget: spent > budget.limit,
     };
   });
 };
