@@ -13,6 +13,17 @@ import type {
   TransactionType,
 } from '../../types';
 
+const getApiErrorMessage = (err: unknown, fallback: string): string => {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: string; errors?: string[] }
+      | undefined;
+    return data?.errors?.[0] || data?.message || err.message || fallback;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+};
+
 export default function Reports() {
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -44,14 +55,12 @@ export default function Reports() {
       setSummary(summaryRes.data);
       setMonthlyStats(monthlyRes.data || []);
     } catch (err: unknown) {
-      if (isAxiosError(err)) {
-        setError(
-          err.response?.data?.message ||
-            'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.'
-        );
-      } else {
-        setError('Không thể tải dữ liệu báo cáo. Vui lòng thử lại.');
-      }
+      setError(
+        getApiErrorMessage(
+          err,
+          'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.'
+        )
+      );
     } finally {
       setLoadingOverview(false);
     }
@@ -68,14 +77,9 @@ export default function Reports() {
       });
       setCategoryStats(categoryRes.data || []);
     } catch (err: unknown) {
-      if (isAxiosError(err)) {
-        setError(
-          err.response?.data?.message ||
-            'Không thể tải dữ liệu phân bổ danh mục.'
-        );
-      } else {
-        setError('Không thể tải dữ liệu phân bổ danh mục.');
-      }
+      setError(
+        getApiErrorMessage(err, 'Không thể tải dữ liệu phân bổ danh mục.')
+      );
     } finally {
       setLoadingCategory(false);
     }

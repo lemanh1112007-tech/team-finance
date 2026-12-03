@@ -2,13 +2,12 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  icons,
   Pencil,
   Trash2,
-  type LucideIcon,
 } from 'lucide-react';
 import type { PaginationMeta, Transaction } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/format';
+import CategoryIcon from '../common/CategoryIcon';
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -18,15 +17,6 @@ interface TransactionTableProps {
   onDelete: (transaction: Transaction) => void;
   onPageChange: (page: number) => void;
 }
-
-const iconMap = icons as Record<string, LucideIcon | undefined>;
-
-const toPascalCase = (value: string): string =>
-  value
-    .trim()
-    .split(/[-_\s]+/)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join('');
 
 const getCategoryDisplay = (category: Transaction['category']) => {
   if (typeof category === 'object' && category !== null) {
@@ -40,41 +30,6 @@ const getCategoryDisplay = (category: Transaction['category']) => {
     icon: undefined,
   };
 };
-
-function CategoryBadgeIcon({
-  icon,
-  isIncome,
-}: {
-  icon?: string;
-  isIncome: boolean;
-}) {
-  if (icon) {
-    const IconComponent = iconMap[toPascalCase(icon)];
-    if (IconComponent) {
-      return (
-        <span
-          className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 ${
-            isIncome
-              ? 'bg-emerald-50 text-income'
-              : 'bg-red-50 text-expense'
-          }`}
-        >
-          <IconComponent className="w-4 h-4" />
-        </span>
-      );
-    }
-
-    return <span className="text-base leading-none">{icon}</span>;
-  }
-
-  return (
-    <span
-      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-        isIncome ? 'bg-income' : 'bg-expense'
-      }`}
-    />
-  );
-}
 
 export default function TransactionTable({
   transactions,
@@ -140,7 +95,7 @@ export default function TransactionTable({
                   </td>
                   <td className="py-3.5 px-5 font-medium text-text-primary whitespace-nowrap">
                     <div className="inline-flex items-center gap-2.5">
-                      <CategoryBadgeIcon icon={cat.icon} isIncome={isIncome} />
+                      <CategoryIcon icon={cat.icon} isIncome={isIncome} />
                       <span>{cat.name}</span>
                     </div>
                   </td>
@@ -202,7 +157,7 @@ export default function TransactionTable({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <CategoryBadgeIcon icon={cat.icon} isIncome={isIncome} />
+                    <CategoryIcon icon={cat.icon} isIncome={isIncome} />
                     <span className="font-semibold text-sm text-text-primary">
                       {cat.name}
                     </span>

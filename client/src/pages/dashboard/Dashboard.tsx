@@ -17,6 +17,17 @@ import type {
 
 const MONTHS = Array.from({ length: 12 }, (_, idx) => idx + 1);
 
+const getApiErrorMessage = (err: unknown, fallback: string): string => {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: string; errors?: string[] }
+      | undefined;
+    return data?.errors?.[0] || data?.message || err.message || fallback;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+};
+
 export default function Dashboard() {
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -50,14 +61,12 @@ export default function Dashboard() {
       setCategoryStats(categoryRes.data || []);
       setBudgetProgress(budgetRes.data || []);
     } catch (err: unknown) {
-      if (isAxiosError(err)) {
-        setError(
-          err.response?.data?.message ||
-            'Không thể tải dữ liệu tổng quan. Vui lòng thử lại.'
-        );
-      } else {
-        setError('Không thể tải dữ liệu tổng quan. Vui lòng thử lại.');
-      }
+      setError(
+        getApiErrorMessage(
+          err,
+          'Không thể tải dữ liệu tổng quan. Vui lòng thử lại.'
+        )
+      );
     } finally {
       setLoading(false);
     }

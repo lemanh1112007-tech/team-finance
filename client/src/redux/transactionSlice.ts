@@ -8,16 +8,6 @@ import type {
   TransactionPayload,
 } from '../types';
 
-const getErrorMessage = (err: unknown, fallback: string): string => {
-  if (isAxiosError(err)) {
-    return err.response?.data?.message || fallback;
-  }
-  if (err instanceof Error && err.message) {
-    return err.message;
-  }
-  return fallback;
-};
-
 interface TransactionState {
   items: Transaction[];
   pagination: PaginationMeta;
@@ -46,6 +36,17 @@ const initialState: TransactionState = {
   error: null,
 };
 
+const extractErrorMessage = (err: unknown, fallback: string): string => {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: string; errors?: string[] }
+      | undefined;
+    return data?.errors?.[0] || data?.message || err.message || fallback;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+};
+
 export const fetchTransactions = createAsyncThunk(
   'transactions/fetchAll',
   async (filters: TransactionFilters | undefined, { rejectWithValue }) => {
@@ -61,7 +62,9 @@ export const fetchTransactions = createAsyncThunk(
         },
       };
     } catch (err: unknown) {
-      return rejectWithValue(getErrorMessage(err, 'Không thể tải danh sách giao dịch'));
+      return rejectWithValue(
+        extractErrorMessage(err, 'Không thể tải danh sách giao dịch')
+      );
     }
   }
 );
@@ -73,7 +76,9 @@ export const createTransaction = createAsyncThunk(
       const response = await transactionService.createTransaction(payload);
       return response.data;
     } catch (err: unknown) {
-      return rejectWithValue(getErrorMessage(err, 'Không thể tạo giao dịch mới'));
+      return rejectWithValue(
+        extractErrorMessage(err, 'Không thể tạo giao dịch mới')
+      );
     }
   }
 );
@@ -88,7 +93,9 @@ export const updateTransaction = createAsyncThunk(
       const response = await transactionService.updateTransaction(id, payload);
       return response.data;
     } catch (err: unknown) {
-      return rejectWithValue(getErrorMessage(err, 'Không thể cập nhật giao dịch'));
+      return rejectWithValue(
+        extractErrorMessage(err, 'Không thể cập nhật giao dịch')
+      );
     }
   }
 );
@@ -100,7 +107,7 @@ export const deleteTransaction = createAsyncThunk(
       await transactionService.deleteTransaction(id);
       return id;
     } catch (err: unknown) {
-      return rejectWithValue(getErrorMessage(err, 'Không thể xóa giao dịch'));
+      return rejectWithValue(extractErrorMessage(err, 'Không thể xóa giao dịch'));
     }
   }
 );
@@ -118,7 +125,6 @@ const transactionSlice = createSlice({
     clearTransactionError: (state) => {
       state.error = null;
     },
-    clearTransactions: () => initialState,
   },
   extraReducers: (builder) => {
     builder
@@ -176,7 +182,6 @@ export const {
   setTransactionFilters,
   resetTransactionFilters,
   clearTransactionError,
-  clearTransactions,
 } = transactionSlice.actions;
 
 export default transactionSlice.reducer;

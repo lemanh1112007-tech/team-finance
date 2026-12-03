@@ -13,6 +13,7 @@ interface TransactionModalProps {
   categories: Category[];
   initialData: Transaction | null;
   submitting: boolean;
+  apiError?: string | null;
   onClose: () => void;
   onSubmit: (payload: TransactionPayload) => Promise<void>;
 }
@@ -22,6 +23,7 @@ export default function TransactionModal({
   categories,
   initialData,
   submitting,
+  apiError,
   onClose,
   onSubmit,
 }: TransactionModalProps) {
@@ -96,6 +98,8 @@ export default function TransactionModal({
 
   if (!isOpen) return null;
 
+  const displayError = formError || apiError;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-lg overflow-hidden">
@@ -113,9 +117,9 @@ export default function TransactionModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {formError && (
+          {displayError && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-expense">
-              {formError}
+              {displayError}
             </div>
           )}
 
@@ -186,8 +190,8 @@ export default function TransactionModal({
             </select>
             {availableCategories.length === 0 && (
               <p className="text-xs text-warning mt-1">
-                Chưa có danh mục nào cho loại này. Hãy tạo danh mục trên
-                Postman hoặc trang Danh mục trước.
+                Chưa có danh mục nào cho loại này. Hãy tạo danh mục ở trang Danh
+                mục trước.
               </p>
             )}
           </div>

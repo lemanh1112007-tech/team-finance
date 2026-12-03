@@ -102,7 +102,12 @@ export default function Transactions() {
     if (deleteTransaction.fulfilled.match(result)) {
       setDeletingTx(null);
       setToastMessage('Đã xóa giao dịch');
-      dispatch(fetchTransactions(filters));
+      const currentPage = filters.page || 1;
+      if (items.length === 1 && currentPage > 1) {
+        dispatch(setTransactionFilters({ page: currentPage - 1 }));
+      } else {
+        dispatch(fetchTransactions(filters));
+      }
     }
   };
 
@@ -134,7 +139,7 @@ export default function Transactions() {
         </div>
       )}
 
-      {error && (
+      {!isModalOpen && error && (
         <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-expense">
           {error}
         </div>
@@ -152,7 +157,10 @@ export default function Transactions() {
         pagination={pagination}
         loading={loading}
         onEdit={handleOpenEdit}
-        onDelete={(tx) => setDeletingTx(tx)}
+        onDelete={(tx) => {
+          dispatch(clearTransactionError());
+          setDeletingTx(tx);
+        }}
         onPageChange={(page) => handleFilterChange({ page })}
       />
 
@@ -161,7 +169,9 @@ export default function Transactions() {
         categories={categories}
         initialData={editingTx}
         submitting={submitting}
+        apiError={error}
         onClose={() => {
+          dispatch(clearTransactionError());
           setIsModalOpen(false);
           setEditingTx(null);
         }}

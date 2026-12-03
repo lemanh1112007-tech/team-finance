@@ -3,22 +3,33 @@ import Transaction from '../models/Transaction.js';
 import Category from '../models/Category.js';
 import ApiError from '../utils/ApiError.js';
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 //tạo giao dịch mới
 export const createTransaction = async (req, res, next) => {
   try {
     const { category, type, amount, description, date } = req.body;
 
-    //số tiền phải > 0
-    if (amount === undefined || amount === null || Number(amount) <= 0) {
+    const amountNum = Number(amount);
+    if (
+      amount === undefined ||
+      amount === null ||
+      amount === '' ||
+      !Number.isFinite(amountNum) ||
+      amountNum <= 0
+    ) {
       throw new ApiError(400, 'Amount must be greater than 0');
     }
 
-    //kiểm tra danh mục tồn tại, thuộc user hiện tại và khớp type
+    if (!category || !mongoose.Types.ObjectId.isValid(category)) {
+      throw new ApiError(400, 'Invalid category ID format');
+    }
+
     const categoryDoc = await Category.findById(category);
     if (!categoryDoc) {
       throw new ApiError(404, 'Category not found');
     }
-    if (categoryDoc.user.toString() !== req.user.id) {
+    if (categoryDoc.user.toString() !== req.user._id.toString()) {
       throw new ApiError(403, 'User not authorized to use this category');
     }
     if (categoryDoc.type !== type) {
@@ -26,10 +37,10 @@ export const createTransaction = async (req, res, next) => {
     }
 
     const transaction = await Transaction.create({
-      user: req.user.id,
+      user: req.user._id,
       category,
       type,
-      amount,
+      amount: amountNum,
       description,
       date: date || Date.now(),
     });
@@ -59,7 +70,7 @@ export const getTransactions = async (req, res, next) => {
       limit = 10,
     } = req.query;
 
-    const query = { user: req.user.id };
+    const query = { user: req.user._id };
 
     if (type) query.type = type;
     if (category) {
@@ -89,8 +100,11 @@ export const getTransactions = async (req, res, next) => {
       }
     }
 
-    if (search) {
-      query.description = { $regex: search, $options: 'i' };
+    if (search && typeof search === 'string' && search.trim()) {
+      query.description = {
+        $regex: escapeRegex(search.trim()),
+        $options: 'i',
+      };
     }
 
     const allowedSortFields = ['date', 'amount', 'createdAt'];
@@ -142,7 +156,7 @@ export const getTransactionById = async (req, res, next) => {
       throw new ApiError(404, 'Transaction not found');
     }
 
-    if (transaction.user.toString() !== req.user.id) {
+    if (transaction.user.toString() !== req.user._id.toString()) {
       throw new ApiError(403, 'User not authorized to access this transaction');
     }
 
@@ -167,12 +181,24 @@ export const updateTransaction = async (req, res, next) => {
       throw new ApiError(404, 'Transaction not found');
     }
 
-    if (transaction.user.toString() !== req.user.id) {
+    if (transaction.user.toString() !== req.user._id.toString()) {
       throw new ApiError(403, 'User not authorized to update this transaction');
     }
 
-    if (amount !== undefined && Number(amount) <= 0) {
-      throw new ApiError(400, 'Amount must be greater than 0');
+    if (amount !== undefined) {
+      const amountNum = Number(amount);
+      if (
+        amount === null ||
+        amount === '' ||
+        !Number.isFinite(amountNum) ||
+        amountNum <= 0
+      ) {
+        throw new ApiError(400, 'Amount must be greater than 0');
+      }
+    }
+
+    if (category !== undefined && !mongoose.Types.ObjectId.isValid(category)) {
+      throw new ApiError(400, 'Invalid category ID format');
     }
 
     if (category || type) {
@@ -183,7 +209,7 @@ export const updateTransaction = async (req, res, next) => {
       if (!categoryDoc) {
         throw new ApiError(404, 'Category not found');
       }
-      if (categoryDoc.user.toString() !== req.user.id) {
+      if (categoryDoc.user.toString() !== req.user._id.toString()) {
         throw new ApiError(403, 'User not authorized to use this category');
       }
       if (categoryDoc.type !== targetType) {
@@ -193,7 +219,13 @@ export const updateTransaction = async (req, res, next) => {
 
     transaction = await Transaction.findByIdAndUpdate(
       req.params.id,
-      { category, type, amount, description, date },
+      {
+        category,
+        type,
+        ...(amount !== undefined ? { amount: Number(amount) } : {}),
+        description,
+        date,
+      },
       { new: true, runValidators: true }
     ).populate('category', 'name icon type');
 
@@ -216,7 +248,7 @@ export const deleteTransaction = async (req, res, next) => {
       throw new ApiError(404, 'Transaction not found');
     }
 
-    if (transaction.user.toString() !== req.user.id) {
+    if (transaction.user.toString() !== req.user._id.toString()) {
       throw new ApiError(403, 'User not authorized to delete this transaction');
     }
 
