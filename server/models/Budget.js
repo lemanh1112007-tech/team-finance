@@ -33,7 +33,6 @@ const budgetSchema = new mongoose.Schema(
   }
 );
 
-// Ràng buộc (Index): Một user chỉ có 1 ngân sách cho 1 danh mục trong 1 tháng của 1 năm
 budgetSchema.index({ user: 1, category: 1, month: 1, year: 1 }, { unique: true });
 
 const Budget = mongoose.model('Budget', budgetSchema);

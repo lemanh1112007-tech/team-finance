@@ -20,7 +20,7 @@ const transactionSchema = new mongoose.Schema(
     amount: {
       type: Number,
       required: [true, 'Amount is required'],
-      min: [1, 'Amount must be greater than 0'], // Quy tắc: Số tiền > 0
+      min: [1, 'Amount must be greater than 0'],
     },
     description: {
       type: String,
