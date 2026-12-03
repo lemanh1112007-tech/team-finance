@@ -1,4 +1,4 @@
-# Team Finance - Ứng dụng Quản lý Tài chính Cá nhân (MERN Stack)
+# Team Finance - Ứng dụng Quản lý Tài chính Cá nhân 
 
 Team Finance là ứng dụng web hỗ trợ ghi chép và theo dõi thu chi cá nhân hằng ngày, được xây dựng theo kiến trúc MERN Stack gồm MongoDB, Express.js, React và Node.js. Người dùng có thể phân loại các khoản tiền theo danh mục, đặt hạn mức chi tiêu cho từng tháng và xem thống kê tổng quan qua các biểu đồ.
 
