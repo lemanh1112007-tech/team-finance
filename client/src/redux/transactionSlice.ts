@@ -125,6 +125,14 @@ const transactionSlice = createSlice({
     clearTransactionError: (state) => {
       state.error = null;
     },
+    clearTransactions: (state) => {
+      state.items = [];
+      state.pagination = initialState.pagination;
+      state.filters = initialState.filters;
+      state.loading = false;
+      state.submitting = false;
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -182,6 +190,7 @@ export const {
   setTransactionFilters,
   resetTransactionFilters,
   clearTransactionError,
+  clearTransactions,
 } = transactionSlice.actions;
 
 export default transactionSlice.reducer;
