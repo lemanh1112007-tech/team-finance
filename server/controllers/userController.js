@@ -76,7 +76,7 @@ export const changePassword = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Password changed successfully",
-      data: {},
+      data: null,
     });
   } catch (error) {
     next(error);

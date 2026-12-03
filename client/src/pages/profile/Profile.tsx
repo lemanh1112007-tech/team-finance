@@ -54,7 +54,11 @@ const Profile = () => {
       setProfileSuccess("Cập nhật thông tin cá nhân thành công.");
     } catch (err) {
       if (isAxiosError(err)) {
-        setProfileError(err.response?.data?.message || "Cập nhật thông tin thất bại.");
+        setProfileError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Cập nhật thông tin thất bại."
+        );
       } else {
         setProfileError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
@@ -97,7 +101,11 @@ const Profile = () => {
       setPasswordSuccess("Đổi mật khẩu thành công.");
     } catch (err) {
       if (isAxiosError(err)) {
-        setPasswordError(err.response?.data?.message || "Đổi mật khẩu thất bại.");
+        setPasswordError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Đổi mật khẩu thất bại."
+        );
       } else {
         setPasswordError("Có lỗi xảy ra. Vui lòng thử lại.");
       }

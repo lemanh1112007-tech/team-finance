@@ -76,7 +76,11 @@ const Categories = () => {
       setCategories(res.data);
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message || "Không thể tải danh sách danh mục.");
+        setError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể tải danh sách danh mục."
+        );
       } else {
         setError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
@@ -148,7 +152,11 @@ const Categories = () => {
       await fetchCategories(activeTab);
     } catch (err) {
       if (isAxiosError(err)) {
-        setModalError(err.response?.data?.message || "Không thể lưu danh mục.");
+        setModalError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể lưu danh mục."
+        );
       } else {
         setModalError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
@@ -173,7 +181,11 @@ const Categories = () => {
       await fetchCategories(activeTab);
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message || "Không thể xóa danh mục.");
+        setError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể xóa danh mục."
+        );
       } else {
         setError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
