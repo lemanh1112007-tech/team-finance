@@ -55,7 +55,11 @@ const Budgets = () => {
       setBudgets(res.data);
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message || "Không thể tải danh sách ngân sách.");
+        setError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể tải danh sách ngân sách."
+        );
       } else {
         setError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
@@ -71,7 +75,11 @@ const Budgets = () => {
         setExpenseCategories(res.data);
       } catch (err) {
         if (isAxiosError(err)) {
-          setError(err.response?.data?.message || "Không thể tải danh mục chi tiêu.");
+          setError(
+            err.response?.data?.errors?.[0] ||
+              err.response?.data?.message ||
+              "Không thể tải danh mục chi tiêu."
+          );
         } else {
           setError("Có lỗi xảy ra. Vui lòng thử lại.");
         }
@@ -158,7 +166,11 @@ const Budgets = () => {
       }
     } catch (err) {
       if (isAxiosError(err)) {
-        setModalError(err.response?.data?.message || "Không thể lưu ngân sách.");
+        setModalError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể lưu ngân sách."
+        );
       } else {
         setModalError("Có lỗi xảy ra. Vui lòng thử lại.");
       }
@@ -184,7 +196,11 @@ const Budgets = () => {
       await fetchBudgets(selectedMonth, selectedYear);
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message || "Không thể xóa ngân sách.");
+        setError(
+          err.response?.data?.errors?.[0] ||
+            err.response?.data?.message ||
+            "Không thể xóa ngân sách."
+        );
       } else {
         setError("Có lỗi xảy ra. Vui lòng thử lại.");
       }

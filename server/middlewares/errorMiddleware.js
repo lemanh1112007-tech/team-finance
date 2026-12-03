@@ -8,7 +8,8 @@ export const errorMiddleware = (err, req, res, next) => {
     message = `Invalid ${err.path}: ${err.value}`;
   } else if (err.code === 11000) {
     statusCode = 409;
-    const field = Object.keys(err.keyValue || {})[0] || "Field";
+    const fields = Object.keys(err.keyValue || {}).filter((key) => key !== "user");
+    const field = fields.length > 0 ? fields.join(", ") : "Field";
     message = `${field} already exists`;
   } else if (err.name === "ValidationError" && err.errors) {
     statusCode = 400;
