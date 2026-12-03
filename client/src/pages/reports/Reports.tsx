@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { AlertCircle } from 'lucide-react';
 import CategoryBreakdownReport from '../../components/reports/CategoryBreakdownReport';
 import MonthlyComparisonSection from '../../components/reports/MonthlyComparisonSection';
@@ -11,6 +12,17 @@ import type {
   MonthlyStat,
   TransactionType,
 } from '../../types';
+
+const getApiErrorMessage = (err: unknown, fallback: string): string => {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: string; errors?: string[] }
+      | undefined;
+    return data?.errors?.[0] || data?.message || err.message || fallback;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+};
 
 export default function Reports() {
   const now = new Date();
@@ -43,11 +55,12 @@ export default function Reports() {
       setSummary(summaryRes.data);
       setMonthlyStats(monthlyRes.data || []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.';
-      setError(message);
+      setError(
+        getApiErrorMessage(
+          err,
+          'Không thể tải dữ liệu báo cáo. Vui lòng thử lại.'
+        )
+      );
     } finally {
       setLoadingOverview(false);
     }
@@ -64,11 +77,9 @@ export default function Reports() {
       });
       setCategoryStats(categoryRes.data || []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu phân bổ danh mục.';
-      setError(message);
+      setError(
+        getApiErrorMessage(err, 'Không thể tải dữ liệu phân bổ danh mục.')
+      );
     } finally {
       setLoadingCategory(false);
     }

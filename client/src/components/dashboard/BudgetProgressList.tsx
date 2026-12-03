@@ -80,7 +80,7 @@ export default function BudgetProgressList({
                     {isOver ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-expense">
                         <AlertTriangle className="w-3 h-3" />
-                        Vượt {Math.round(budget.percentage)}%
+                        Vượt mức ({Math.round(budget.percentage)}%)
                       </span>
                     ) : isNearLimit ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-warning">
